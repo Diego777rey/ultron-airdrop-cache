@@ -12,8 +12,8 @@ type proc struct {
 
 // usage es una foto de los programas abiertos.
 type usage struct {
-	open        []string // archivos y carpetas abiertos por cualquier programa
-	dev         []proc   // node, java, etc.
+	open        []string        // archivos y carpetas abiertos por cualquier programa
+	dev         []proc          // node, java, etc.
 	names       map[string]bool // nombres en minúscula, sin .exe
 	javaRunning bool
 	unknown     bool // no se pudo leer la lista de procesos
