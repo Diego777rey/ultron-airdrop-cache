@@ -55,6 +55,7 @@ type Item struct {
 	java       bool // se bloquea si hay algún Java corriendo
 	needsIdle  bool // solo se preselecciona si el proyecto está quieto
 	gitDir     string
+	trashInfo  string // papelera de Linux: datos de cada archivo tirado
 	parentName [2]string
 	children   []child
 	check      func() error
@@ -398,6 +399,23 @@ func (s *Scanner) measureItem(it *Item, u *usage) {
 	}
 }
 
+var reDocumento = regexp.MustCompile(`(?i)\.(docx?|xlsx?|pptx?|od[tsp]|pdf|csv|psd|ai|kdbx|bak|dump|sqlite3?|db|pem|p12|pfx|jks|keystore)$`)
+
+// docCheck no preselecciona una compilación que tenga documentos adentro:
+// alguien pudo haber guardado ahí algo que no se regenera.
+func docCheck(it *Item) {
+	if it.Cat != catBuild || filepath.Base(it.Path) == "node_modules" {
+		return
+	}
+	filepath.WalkDir(it.Path, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && reDocumento.MatchString(d.Name()) {
+			it.Selected, it.Manual, it.Note = false, true, "Tiene documentos o datos adentro ("+d.Name()+"): revisala antes de borrar"
+			return filepath.SkipAll
+		}
+		return nil
+	})
+}
+
 func git(dir string, args ...string) (string, int) {
 	c := exec.Command("git", append([]string{"-c", "core.fsmonitor=false", "-C", dir}, args...)...)
 	hideWindow(c)
@@ -479,6 +497,7 @@ func (s *Scanner) Scan() []*Item {
 			}
 			block(it, u)
 			gitCheck(it)
+			docCheck(it)
 			if it.IdleDays == 0 {
 				it.IdleDays = -1
 				if t := s.activity[it.root]; !t.IsZero() {

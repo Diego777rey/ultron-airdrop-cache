@@ -170,7 +170,7 @@ func (s *Scanner) systemItems() []*Item {
 	bi.cb = uint32(unsafe.Sizeof(bi))
 	if r, _, _ := pQueryBin.Call(0, uintptr(unsafe.Pointer(&bi))); r == 0 && bi.size > 0 {
 		out = append(out, &Item{Cat: catSistema, Name: "Papelera de reciclaje", Path: "Todos los discos", Size: bi.size,
-			IdleDays: -1, Manual: true, Note: "Son archivos tuyos: no se pueden recuperar",
+			IdleDays: -1, Selected: true, Note: "Lo que ya tiraste: no se puede recuperar",
 			run: func() error {
 				if r, _, _ := pEmptyBin.Call(0, 0, 7); r != 0 {
 					return fmt.Errorf("Windows no pudo vaciar la papelera (0x%x)", r)

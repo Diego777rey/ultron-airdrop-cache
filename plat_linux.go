@@ -137,12 +137,9 @@ func (s *Scanner) systemItems() []*Item {
 	if data == "" {
 		data = filepath.Join(s.home, ".local", "share")
 	}
-	for _, d := range []string{"files", "info"} {
-		p := filepath.Join(data, "Trash", d)
-		if d == "files" && isRealDir(p) {
-			out = append(out, &Item{Cat: catSistema, Name: "Papelera", Path: p, root: p, contents: true, IdleDays: -1,
-				Manual: true, Note: "Son archivos tuyos: no se pueden recuperar"})
-		}
+	if p := filepath.Join(data, "Trash", "files"); isRealDir(p) {
+		out = append(out, &Item{Cat: catSistema, Name: "Papelera", Path: p, root: p, contents: true, IdleDays: -1,
+			Selected: true, Note: "Lo que ya tiraste: no se puede recuperar", trashInfo: filepath.Join(data, "Trash", "info")})
 	}
 	admin := func(name, path string, size int64, args ...string) {
 		if size > 0 {

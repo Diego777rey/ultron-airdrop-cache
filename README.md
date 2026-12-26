@@ -22,7 +22,7 @@ En Linux, si no abre con doble click: `chmod +x ultron-airdrop-cache-linux`.
 |---|---|
 | `--listar` | Muestra lo encontrado sin borrar nada |
 | `--limpiar` | Borra lo recomendado **sin preguntar** (sirve para programarlo) |
-| `--dias N` | Días sin tocar un proyecto para considerarlo viejo (30) |
+| `--dias N` | Marca `node_modules` y compilaciones solo si el proyecto lleva N días sin tocarse (30) |
 | `--version` | Muestra la versión |
 | `--carpeta RUTA` | Busca proyectos solo en esa carpeta |
 
@@ -41,12 +41,17 @@ reconoce cada proyecto por sus archivos.
 
 ## Qué no toca
 
+- **Tu código y tus documentos.** De un proyecto solo borra lo que se vuelve a
+  generar (`node_modules`, compilaciones, cachés), nunca el proyecto.
+- Compilaciones con documentos o datos adentro (PDF, Excel, bases, certificados):
+  se listan sin marcar.
 - Proyectos o servidores en uso.
 - Carpetas con archivos guardados en git.
 - El destino de los enlaces simbólicos y junctions.
 - Unidades de red y programas instalados.
 
-La papelera, el repositorio de Maven y todo lo dudoso se listan sin marcar.
+El repositorio de Maven y todo lo dudoso se listan sin marcar. La papelera viene
+marcada: lo que haya ahí se borra definitivamente.
 
 ## Compilar
 
