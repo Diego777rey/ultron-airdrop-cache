@@ -214,14 +214,22 @@ func elevated(args ...string) error {
 	return nil
 }
 
-func openWindow(url string) error {
+// Sin aceleración gráfica: con placas viejas la ventana parpadea en Wayland, y
+// esta interfaz no la necesita. password-store evita que se abra KWallet.
+var browserFlags = []string{"--disable-gpu", "--ozone-platform-hint=auto", "--password-store=basic"}
+
+func browsers() []string {
+	var out []string
 	for _, b := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"} {
-		if p, err := exec.LookPath(b); err == nil {
-			return exec.Command(p, "--app="+url, "--window-size=980,820").Start()
+		// Los snap no pueden usar un perfil en ~/.cache.
+		if p, err := exec.LookPath(b); err == nil && !strings.HasPrefix(p, "/snap/") {
+			out = append(out, p)
 		}
 	}
-	return exec.Command("xdg-open", url).Start()
+	return out
 }
+
+func openDefault(url string) error { return exec.Command("xdg-open", url).Start() }
 
 func attachConsole()     {}
 func showError(m string) { fmt.Fprintln(os.Stderr, m) }

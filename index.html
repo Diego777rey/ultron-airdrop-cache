@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<html lang="es" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Ultron Airdrop Cache</title><link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#141817);--card:light-dark(#fff,#1e2422);--fg:light-dark(#17211d,#e6ece9);
@@ -12,7 +12,7 @@ button,select{font:inherit;border-radius:8px;border:1px solid var(--line);backgr
 button{cursor:pointer}button:disabled{opacity:.45;cursor:default}#go{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700;font-size:17px;padding:14px 26px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .bar{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--dim);flex-wrap:wrap}.bar span{flex:1}
-main{max-width:948px;margin:auto;padding:18px 24px 60px}#safe{margin:0 0 8px;color:var(--dim)}#msg{overflow-wrap:anywhere;color:var(--dim);white-space:pre-line}#msg.bad{color:var(--bad)}
+main{max-width:948px;margin:auto;padding:18px 24px 60px}#safe{margin:0 0 8px;color:var(--dim)}#msg{overflow-wrap:anywhere;color:var(--dim);white-space:pre-line}#msg.run{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#msg.bad{color:var(--bad)}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:16px;overflow:hidden}
 label{display:grid;grid-template-columns:20px 1fr auto;gap:12px;padding:10px 16px;border-top:1px solid var(--line);align-items:start}
 section>label:first-child{border:0;font-weight:700}input{width:17px;height:17px;margin:3px 0;accent-color:var(--ac)}
@@ -52,7 +52,7 @@ function draw(){const L=$('list');L.replaceChildren()
  sum()}
 async function poll(was){try{const r=await fetch('/api/state',{headers:H});if(!r.ok)throw 0;st=await r.json()}catch{return msg('La aplicación se cerró. Volvé a abrirla.',1)}
  $('disk').textContent=`Libre en el disco: ${gb(st.free)} de ${gb(st.total)}`;$('days').value=st.days
- if(st.busy){msg(st.progress);sum();return setTimeout(poll,400,st.busy)}
+ if(st.busy){msg(st.progress||'…');$('msg').className='run';sum();return setTimeout(poll,400,st.busy)}
  if(was=='scan'){sel=new Set((st.items||[]).filter(i=>i.selected).map(i=>i.id));msg(st.items?.length?'':'No se encontró nada para limpiar.')}
  if(was=='clean'){sel.clear();const R=st.results||[],e=R.filter(r=>r.error)
   msg(`Se liberaron ${gb(R.reduce((a,r)=>a+r.freed,0))}.`+e.map(r=>`\n${r.name}: ${r.error}`).join(''),e.length)}

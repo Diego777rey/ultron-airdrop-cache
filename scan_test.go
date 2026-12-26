@@ -261,6 +261,30 @@ func TestNavegadorAbierto(t *testing.T) {
 	}
 }
 
+func TestNavegadoresSinMarcarYVentanaPropia(t *testing.T) {
+	h := env(t)
+	for _, p := range []string{"/.cache/google-chrome/x", "/AppData/Local/Google/Chrome/User Data/Default/Cache/x"} {
+		put(t, h+p, mb2)
+	}
+	n := 0
+	for _, it := range scanAt(h, 0, time.Now()) {
+		if it.proc != "" {
+			n++
+			if it.Selected || !it.Manual {
+				t.Errorf("no debe venir marcada: %+v", it)
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("esperaba una caché de navegador, hay %d", n)
+	}
+	u := &usage{}
+	u.add(proc{name: "chrome", cmd: "chrome --app=x --user-data-dir=/c/" + marcaPerfil + "1"})
+	if u.names["chrome"] {
+		t.Fatal("nuestra ventana cuenta como navegador abierto")
+	}
+}
+
 // Un archivo abierto en la carpeta temporal no bloquea el resto.
 func TestTemporalEnUsoParcial(t *testing.T) {
 	h := env(t)
