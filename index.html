@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Ultron Airdrop Cache</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#141817);--card:light-dark(#fff,#1e2422);--fg:light-dark(#17211d,#e6ece9);
+--dim:light-dark(#5b6963,#97a59f);--line:light-dark(#dbe2de,#313a36);--ac:light-dark(#0b6e4f,#4cc79a);--on:light-dark(#fff,#0c1512);--bad:light-dark(#a33a1c,#f09a7c)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);padding:18px 24px}
+.in{max-width:900px;margin:auto}.top{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.top>div{flex:1;min-width:220px}
+h1{font-size:15px;margin:0;color:var(--dim);font-weight:600}#sum{font-size:34px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+button,select{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:9px 14px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}#go{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700;font-size:17px;padding:14px 26px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--dim);flex-wrap:wrap}.bar span{flex:1}
+main{max-width:948px;margin:auto;padding:18px 24px 60px}#msg{overflow-wrap:anywhere;color:var(--dim);white-space:pre-line}#msg.bad{color:var(--bad)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:16px;overflow:hidden}
+label{display:grid;grid-template-columns:20px 1fr auto;gap:12px;padding:10px 16px;border-top:1px solid var(--line);align-items:start}
+section>label:first-child{border:0;font-weight:700}input{width:17px;height:17px;margin:3px 0;accent-color:var(--ac)}
+small{display:block;color:var(--dim);overflow-wrap:anywhere;font-weight:400}.blk{color:var(--bad)}b{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style></head><body>
+<header><div class="in"><div class="top"><div><h1>Ultron Airdrop Cache</h1><div id="sum">Analizando…</div></div>
+<button id="go" disabled>Limpiar</button></div>
+<div class="bar"><span id="disk"></span><label style="display:contents">Proyecto viejo:
+<select id="days"><option value="0">cualquiera</option><option value="7">7 días sin tocar</option><option value="30" selected>30 días sin tocar</option><option value="90">90 días sin tocar</option></select></label>
+<button id="re">Volver a analizar</button></div></div></header>
+<main><div id="msg" role="status"></div><div id="list"></div></main>
+<script>
+const $=i=>document.getElementById(i),T=new URLSearchParams(location.search).get('t'),H={'X-Token':T,'Content-Type':'application/json'}
+const ORDER=['Cachés de proyectos','Dependencias y compilaciones','Servidores Java','Cachés de herramientas','Sistema operativo']
+let st={items:[]},sel=new Set
+const gb=n=>{let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toLocaleString('es',{maximumFractionDigits:i>2?1:0})+' '+['B','KB','MB','GB','TB'][i]}
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
+new EventSource('/api/alive?t='+T)
+function msg(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+function sum(){const n=(st.items||[]).filter(i=>sel.has(i.id)).reduce((a,i)=>a+i.size,0)
+ $('sum').textContent=st.busy=='scan'?'Analizando…':st.busy=='clean'?'Limpiando…':gb(n)+' para liberar'
+ $('go').textContent=n?'Limpiar '+gb(n):'Limpiar';$('go').disabled=!!st.busy||!n;$('re').disabled=$('days').disabled=!!st.busy}
+function draw(){const L=$('list');L.replaceChildren()
+ for(const c of ORDER){const its=(st.items||[]).filter(i=>i.cat==c);if(!its.length)continue
+  const free=its.filter(i=>!i.blocked&&!i.manual),all=el('input',{type:'checkbox',disabled:!free.length||!!st.busy})
+  const sync=()=>{const k=free.filter(i=>sel.has(i.id)).length;all.checked=k>0&&k==free.length;all.indeterminate=k>0&&k<free.length;sum()}
+  const S=el('section',{},el('label',{},all,el('span',{textContent:c}),el('b',{textContent:gb(its.reduce((a,i)=>a+i.size,0))})))
+  const boxes=[]
+  for(const i of its){const b=el('input',{type:'checkbox',checked:sel.has(i.id),disabled:!!i.blocked||!!st.busy})
+   b.onchange=()=>{b.checked?sel.add(i.id):sel.delete(i.id);sync()};if(!i.blocked&&!i.manual)boxes.push([b,i.id])
+   const t=el('span',{textContent:i.name},el('small',{textContent:i.path}))
+   const n=[i.idleDays>=0?(i.idleDays?`Proyecto sin tocar hace ${i.idleDays} días`:'Proyecto usado hoy'):'',i.note].filter(Boolean).join(' · ')
+   if(n)t.append(el('small',{textContent:n}));if(i.blocked)t.append(el('small',{className:'blk',textContent:i.blocked}))
+   S.append(el('label',{},b,t,el('b',{textContent:gb(i.size)})))}
+  all.onchange=()=>{for(const[b,id]of boxes){b.checked=all.checked;all.checked?sel.add(id):sel.delete(id)}sync()}
+  L.append(S);sync()}
+ sum()}
+async function poll(was){try{const r=await fetch('/api/state',{headers:H});if(!r.ok)throw 0;st=await r.json()}catch{return msg('La aplicación se cerró. Volvé a abrirla.',1)}
+ $('disk').textContent=`Libre en el disco: ${gb(st.free)} de ${gb(st.total)}`;$('days').value=st.days
+ if(st.busy){msg(st.progress);sum();return setTimeout(poll,400,st.busy)}
+ if(was=='scan'){sel=new Set((st.items||[]).filter(i=>i.selected).map(i=>i.id));msg(st.items?.length?'':'No se encontró nada para limpiar.')}
+ if(was=='clean'){sel.clear();const R=st.results||[],e=R.filter(r=>r.error)
+  msg(`Se liberaron ${gb(R.reduce((a,r)=>a+r.freed,0))}.`+e.map(r=>`\n${r.name}: ${r.error}`).join(''),e.length)}
+ draw()}
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:H,body:JSON.stringify(b)});if(!r.ok)return msg(await r.text(),1)
+ st.busy=u.split('/').pop();draw();poll(st.busy)}
+const scan=()=>{st.items=[];sel.clear();post('/api/scan',{days:+$('days').value})}
+$('re').onclick=scan;$('days').onchange=scan;$('go').onclick=()=>{$('go').disabled=true;post('/api/clean',{ids:[...sel]})}
+scan()
+</script></body></html>
