@@ -33,7 +33,8 @@ func clean(it *Item) Result {
 		return fail(fmt.Errorf("la carpeta ya no existe"))
 	}
 	now := *it
-	block(&now, snapshot())
+	u := snapshot()
+	block(&now, u)
 	gitCheck(&now)
 	if now.Blocked != "" {
 		return fail(fmt.Errorf("%s", now.Blocked))
@@ -46,6 +47,9 @@ func clean(it *Item) Result {
 	if it.contents {
 		var first error
 		for _, c := range it.children {
+			if it.olderThan > 0 && u.inUse(c.path, c.path) != "" {
+				continue
+			}
 			if err := removeTree(c.path); err != nil {
 				if first == nil {
 					first = err

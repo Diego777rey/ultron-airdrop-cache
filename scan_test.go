@@ -211,6 +211,20 @@ func TestEnUso(t *testing.T) {
 	}
 }
 
+// Un archivo abierto en la carpeta temporal no bloquea el resto.
+func TestTemporalEnUsoParcial(t *testing.T) {
+	h := env(t)
+	put(t, h+"/tmp/usada/x", mb2)
+	put(t, h+"/tmp/vieja/x", mb2)
+	u := &usage{open: []string{filepath.Join(h, "tmp", "usada", "x")}}
+	it := &Item{Path: filepath.Join(h, "tmp"), root: filepath.Join(h, "tmp"), contents: true, olderThan: time.Hour}
+	(&Scanner{now: time.Now().AddDate(0, 0, 1)}).measureItem(it, u)
+	block(it, u)
+	if it.Blocked != "" || len(it.children) != 1 || filepath.Base(it.children[0].path) != "vieja" {
+		t.Fatalf("%q %+v", it.Blocked, it.children)
+	}
+}
+
 func TestAPIExigeToken(t *testing.T) {
 	a := &app{token: "bueno", host: "127.0.0.1:1"}
 	for _, c := range []struct {

@@ -372,7 +372,7 @@ func measure(p string) (size int64, last time.Time) {
 	return
 }
 
-func (s *Scanner) measureItem(it *Item) {
+func (s *Scanner) measureItem(it *Item, u *usage) {
 	if it.run != nil {
 		return // ya viene medido
 	}
@@ -386,6 +386,9 @@ func (s *Scanner) measureItem(it *Item) {
 			continue
 		}
 		p := filepath.Join(it.Path, e.Name())
+		if it.olderThan > 0 && u.inUse(p, p) != "" {
+			continue
+		}
 		n, last := measure(p)
 		if it.olderThan > 0 && s.now.Sub(last) < it.olderThan {
 			continue
@@ -431,7 +434,8 @@ func block(it *Item, u *usage) {
 	if it.run != nil || it.Blocked != "" {
 		return
 	}
-	if why := u.inUse(it.Path, it.root); why != "" {
+	// La carpeta temporal siempre está en uso: ahí se mira hijo por hijo.
+	if why := u.inUse(it.Path, it.root); why != "" && it.olderThan == 0 {
 		it.Blocked = why
 	} else if it.java && u.unknown {
 		it.Blocked = "No se pudo comprobar si el servidor está corriendo"
@@ -469,7 +473,7 @@ func (s *Scanner) Scan() []*Item {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			s.measureItem(it)
+			s.measureItem(it, u)
 			if it.Size < minSize {
 				return
 			}
