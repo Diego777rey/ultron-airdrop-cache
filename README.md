@@ -37,7 +37,7 @@ reconoce cada proyecto por sus archivos.
   Spring Boot. Nunca aplicaciones, datos ni configuración.
 - **Herramientas:** npm, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
 - **Navegadores:** caché de Chrome, Chromium, Edge, Brave y Firefox, si están
-  cerrados. Nunca historial, contraseñas ni sesiones.
+  cerrados. Vienen sin marcar. Nunca historial, contraseñas ni sesiones.
 - **Sistema:** papelera, apt, dnf y registros en Linux; temporales, informes de
   fallos, caché de DirectX y papelera en Windows.
 

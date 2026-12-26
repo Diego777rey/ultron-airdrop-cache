@@ -201,14 +201,21 @@ func (s *Scanner) systemItems() []*Item {
 	return out
 }
 
-func openWindow(url string) error {
+var browserFlags []string
+
+func browsers() []string {
+	var out []string
 	for _, v := range []string{"ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"} {
 		for _, b := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`} {
 			if p := filepath.Join(os.Getenv(v), b); os.Getenv(v) != "" && exists(p) {
-				return exec.Command(p, "--app="+url, "--window-size=980,820").Start()
+				out = append(out, p)
 			}
 		}
 	}
+	return out
+}
+
+func openDefault(url string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 

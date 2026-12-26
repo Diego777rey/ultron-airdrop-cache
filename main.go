@@ -194,9 +194,11 @@ func (a *app) serve(open bool) error {
 	go http.Serve(l, a.routes())
 	fmt.Println(url)
 	if open {
-		if err := openWindow(url); err != nil {
+		cleanup, err := openWindow(url)
+		if err != nil {
 			return fmt.Errorf("no se pudo abrir la ventana: %w", err)
 		}
+		defer cleanup()
 	}
 	for { // termina solo al cerrar la ventana, nunca a mitad de una limpieza
 		time.Sleep(time.Second)

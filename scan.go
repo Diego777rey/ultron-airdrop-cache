@@ -344,7 +344,7 @@ func (s *Scanner) fixed() {
 		s.leftovers(filepath.Dir(c.path))
 	}
 	for _, b := range browserCaches(s.home) {
-		add(catSistema, "Caché de "+b.name, b.path, true, "No borra historial, contraseñas ni sesiones").proc = b.note
+		add(catSistema, "Caché de "+b.name, b.path, false, "Los sitios pueden tardar más en cargar la primera vez. No borra contraseñas ni sesiones").proc = b.note
 		s.leftovers(filepath.Dir(b.path))
 	}
 	if it := add(catJava, "Temporales de Spring Boot y servidores embebidos", s.tmp, true, ""); it.Path != "" {

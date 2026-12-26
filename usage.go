@@ -25,7 +25,10 @@ func (u *usage) add(p proc) {
 	if u.names == nil {
 		u.names = map[string]bool{}
 	}
-	u.names[strings.TrimSuffix(strings.ToLower(p.name), ".exe")] = true
+	// Los procesos auxiliares del navegador y nuestra propia ventana no cuentan.
+	if !strings.Contains(p.cmd, "--type=") && !strings.Contains(p.cmd, marcaPerfil) {
+		u.names[strings.TrimSuffix(strings.ToLower(p.name), ".exe")] = true
+	}
 	if !reDev.MatchString(p.name) {
 		return
 	}
