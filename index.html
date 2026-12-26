@@ -12,7 +12,7 @@ button,select{font:inherit;border-radius:8px;border:1px solid var(--line);backgr
 button{cursor:pointer}button:disabled{opacity:.45;cursor:default}#go{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700;font-size:17px;padding:14px 26px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .bar{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--dim);flex-wrap:wrap}.bar span{flex:1}
-main{max-width:948px;margin:auto;padding:18px 24px 60px}#msg{overflow-wrap:anywhere;color:var(--dim);white-space:pre-line}#msg.bad{color:var(--bad)}
+main{max-width:948px;margin:auto;padding:18px 24px 60px}#safe{margin:0 0 8px;color:var(--dim)}#msg{overflow-wrap:anywhere;color:var(--dim);white-space:pre-line}#msg.bad{color:var(--bad)}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:16px;overflow:hidden}
 label{display:grid;grid-template-columns:20px 1fr auto;gap:12px;padding:10px 16px;border-top:1px solid var(--line);align-items:start}
 section>label:first-child{border:0;font-weight:700}input{width:17px;height:17px;margin:3px 0;accent-color:var(--ac)}
@@ -20,10 +20,10 @@ small{display:block;color:var(--dim);overflow-wrap:anywhere;font-weight:400}.blk
 </style></head><body>
 <header><div class="in"><div class="top"><div><h1>Ultron Airdrop Cache</h1><div id="sum">Analizando…</div></div>
 <button id="go" disabled>Limpiar</button></div>
-<div class="bar"><span id="disk"></span><label style="display:contents">Proyecto viejo:
-<select id="days"><option value="0">cualquiera</option><option value="7">7 días sin tocar</option><option value="30" selected>30 días sin tocar</option><option value="90">90 días sin tocar</option></select></label>
+<div class="bar"><span id="disk"></span><label style="display:contents">Borrar dependencias y compilaciones de proyectos:
+<select id="days"><option value="0">de cualquier fecha</option><option value="7">7 días sin tocar</option><option value="30" selected>30 días sin tocar</option><option value="90">90 días sin tocar</option></select></label>
 <button id="re">Volver a analizar</button></div></div></header>
-<main><div id="msg" role="status"></div><div id="list"></div></main>
+<main><p id="safe">Se borran cachés, archivos que se vuelven a generar y la papelera. Tu código y tus documentos no se tocan.</p><div id="msg" role="status"></div><div id="list"></div></main>
 <script>
 const $=i=>document.getElementById(i),T=new URLSearchParams(location.search).get('t'),H={'X-Token':T,'Content-Type':'application/json'}
 const ORDER=['Cachés de proyectos','Dependencias y compilaciones','Servidores Java','Cachés de herramientas','Sistema operativo']

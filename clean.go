@@ -57,6 +57,9 @@ func clean(it *Item) Result {
 				continue
 			}
 			r.Freed += c.size
+			if it.trashInfo != "" {
+				os.Remove(filepath.Join(it.trashInfo, filepath.Base(c.path)+".trashinfo"))
+			}
 		}
 		if first != nil {
 			return fail(fmt.Errorf("quedaron archivos sin borrar: %w", first))

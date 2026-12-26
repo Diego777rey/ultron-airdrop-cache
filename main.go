@@ -20,6 +20,9 @@ import (
 //go:embed index.html
 var page []byte
 
+// La completa compilar.sh.
+var version = "desarrollo"
+
 func human(n int64) string {
 	f, u := float64(n), []string{"B", "KB", "MB", "GB", "TB"}
 	i := 0
@@ -213,7 +216,12 @@ func main() {
 	days := flag.Int("dias", 30, "días sin tocar un proyecto para considerarlo viejo")
 	folder := flag.String("carpeta", "", "busca proyectos solo en esta carpeta")
 	noOpen := flag.Bool("sin-ventana", false, "imprime la dirección en vez de abrir la ventana")
+	showVersion := flag.Bool("version", false, "muestra la versión")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		showError(err.Error())
@@ -234,7 +242,7 @@ func main() {
 	failed := false
 	for _, it := range a.scan() {
 		if *auto {
-			if !it.Selected {
+			if !it.Selected || it.admin { // sin nadie delante no hay quien ponga la contraseña
 				continue
 			}
 			r := clean(it)

@@ -211,6 +211,56 @@ func TestEnUso(t *testing.T) {
 	}
 }
 
+// La garantía principal: limpiar todo lo recomendado no toca nada propio.
+func TestNuncaBorraProyectosNiDocumentos(t *testing.T) {
+	h := env(t)
+	p := h + "/Documentos/web"
+	gitInit(t, p)
+	propios := []string{
+		p + "/package.json", p + "/angular.json", p + "/pom.xml", p + "/src/main.ts", p + "/.env",
+		h + "/Documentos/tesis.docx", h + "/Documentos/build/plano.pdf", h + "/Descargas/factura.pdf",
+		p + "/target/informe.xlsx",
+	}
+	for _, f := range propios {
+		put(t, f, mb2)
+	}
+	put(t, p+"/.gitignore", 0)
+	os.WriteFile(p+"/.gitignore", []byte("node_modules\n.angular\ndist\ntarget\n.env\n"), 0o644)
+	regenerables := []string{p + "/node_modules/a/i.js", p + "/dist/main.js", p + "/.angular/cache/x"}
+	for _, f := range regenerables {
+		put(t, f, mb2)
+	}
+	for _, it := range scanAt(h, 30, time.Now().AddDate(1, 0, 0)) {
+		if it.Selected {
+			if r := clean(it); r.Error != "" {
+				t.Errorf("%+v", r)
+			}
+		}
+	}
+	for _, f := range propios {
+		if !exists(f) {
+			t.Errorf("BORRÓ %s", f)
+		}
+	}
+	for _, f := range regenerables {
+		if exists(f) {
+			t.Errorf("no borró %s", f)
+		}
+	}
+}
+
+func TestNavegadorAbierto(t *testing.T) {
+	d := t.TempDir()
+	u := &usage{}
+	u.add(proc{name: "Chrome.exe"})
+	a, b := &Item{Path: d, root: d, proc: "chrome", Selected: true}, &Item{Path: d, root: d, proc: "firefox", Selected: true}
+	block(a, u)
+	block(b, u)
+	if a.Blocked == "" || a.Selected || b.Blocked != "" {
+		t.Fatalf("%+v %+v", a, b)
+	}
+}
+
 // Un archivo abierto en la carpeta temporal no bloquea el resto.
 func TestTemporalEnUsoParcial(t *testing.T) {
 	h := env(t)

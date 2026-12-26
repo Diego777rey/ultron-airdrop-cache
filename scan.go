@@ -55,6 +55,9 @@ type Item struct {
 	java       bool // se bloquea si hay algún Java corriendo
 	needsIdle  bool // solo se preselecciona si el proyecto está quieto
 	gitDir     string
+	admin      bool   // pide contraseña
+	proc       string // programa que tiene que estar cerrado
+	trashInfo  string // papelera de Linux: datos de cada archivo tirado
 	parentName [2]string
 	children   []child
 	check      func() error
@@ -340,6 +343,10 @@ func (s *Scanner) fixed() {
 		add(catUsuario, c.name, c.path, c.sel, c.note)
 		s.leftovers(filepath.Dir(c.path))
 	}
+	for _, b := range browserCaches(s.home) {
+		add(catSistema, "Caché de "+b.name, b.path, true, "No borra historial, contraseñas ni sesiones").proc = b.note
+		s.leftovers(filepath.Dir(b.path))
+	}
 	if it := add(catJava, "Temporales de Spring Boot y servidores embebidos", s.tmp, true, ""); it.Path != "" {
 		it.contents, it.java, it.olderThan = true, true, 24*time.Hour
 		it.filter = reJavaTmp.MatchString
@@ -398,6 +405,23 @@ func (s *Scanner) measureItem(it *Item, u *usage) {
 	}
 }
 
+var reDocumento = regexp.MustCompile(`(?i)\.(docx?|xlsx?|pptx?|od[tsp]|pdf|csv|psd|ai|kdbx|bak|dump|sqlite3?|db|pem|p12|pfx|jks|keystore)$`)
+
+// docCheck no preselecciona una compilación que tenga documentos adentro:
+// alguien pudo haber guardado ahí algo que no se regenera.
+func docCheck(it *Item) {
+	if it.Cat != catBuild || filepath.Base(it.Path) == "node_modules" {
+		return
+	}
+	filepath.WalkDir(it.Path, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && reDocumento.MatchString(d.Name()) {
+			it.Selected, it.Manual, it.Note = false, true, "Tiene documentos o datos adentro ("+d.Name()+"): revisala antes de borrar"
+			return filepath.SkipAll
+		}
+		return nil
+	})
+}
+
 func git(dir string, args ...string) (string, int) {
 	c := exec.Command("git", append([]string{"-c", "core.fsmonitor=false", "-C", dir}, args...)...)
 	hideWindow(c)
@@ -437,6 +461,8 @@ func block(it *Item, u *usage) {
 	// La carpeta temporal siempre está en uso: ahí se mira hijo por hijo.
 	if why := u.inUse(it.Path, it.root); why != "" && it.olderThan == 0 {
 		it.Blocked = why
+	} else if it.proc != "" && u.names[it.proc] {
+		it.Blocked = "Cerrá el navegador y volvé a analizar"
 	} else if it.java && u.unknown {
 		it.Blocked = "No se pudo comprobar si el servidor está corriendo"
 	} else if it.java && it.filter != nil && u.javaRunning {
@@ -479,6 +505,7 @@ func (s *Scanner) Scan() []*Item {
 			}
 			block(it, u)
 			gitCheck(it)
+			docCheck(it)
 			if it.IdleDays == 0 {
 				it.IdleDays = -1
 				if t := s.activity[it.root]; !t.IsZero() {
