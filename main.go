@@ -242,7 +242,7 @@ func main() {
 	failed := false
 	for _, it := range a.scan() {
 		if *auto {
-			if !it.Selected {
+			if !it.Selected || it.admin { // sin nadie delante no hay quien ponga la contraseña
 				continue
 			}
 			r := clean(it)

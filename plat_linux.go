@@ -131,6 +131,22 @@ func userCaches(home string) []cacheDir {
 	}
 }
 
+// browserCaches: en Linux ~/.cache solo tiene caché; el perfil está en ~/.config.
+// En note va el nombre del proceso.
+func browserCaches(home string) []cacheDir {
+	c := os.Getenv("XDG_CACHE_HOME")
+	if c == "" {
+		c = filepath.Join(home, ".cache")
+	}
+	return []cacheDir{
+		{"Google Chrome", filepath.Join(c, "google-chrome"), true, "chrome"},
+		{"Chromium", filepath.Join(c, "chromium"), true, "chromium"},
+		{"Brave", filepath.Join(c, "BraveSoftware"), true, "brave"},
+		{"Microsoft Edge", filepath.Join(c, "microsoft-edge"), true, "msedge"},
+		{"Firefox", filepath.Join(c, "mozilla"), true, "firefox"},
+	}
+}
+
 func (s *Scanner) systemItems() []*Item {
 	var out []*Item
 	data := os.Getenv("XDG_DATA_HOME")
@@ -143,7 +159,7 @@ func (s *Scanner) systemItems() []*Item {
 	}
 	admin := func(name, path string, size int64, args ...string) {
 		if size > 0 {
-			out = append(out, &Item{Cat: catSistema, Name: name, Path: path, Size: size, IdleDays: -1,
+			out = append(out, &Item{Cat: catSistema, Name: name, Path: path, Size: size, IdleDays: -1, Selected: true, admin: os.Geteuid() != 0,
 				Note: "Te va a pedir la contraseña", run: func() error { return elevated(args...) }})
 		}
 	}

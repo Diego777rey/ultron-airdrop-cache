@@ -249,6 +249,18 @@ func TestNuncaBorraProyectosNiDocumentos(t *testing.T) {
 	}
 }
 
+func TestNavegadorAbierto(t *testing.T) {
+	d := t.TempDir()
+	u := &usage{}
+	u.add(proc{name: "Chrome.exe"})
+	a, b := &Item{Path: d, root: d, proc: "chrome", Selected: true}, &Item{Path: d, root: d, proc: "firefox", Selected: true}
+	block(a, u)
+	block(b, u)
+	if a.Blocked == "" || a.Selected || b.Blocked != "" {
+		t.Fatalf("%+v %+v", a, b)
+	}
+}
+
 // Un archivo abierto en la carpeta temporal no bloquea el resto.
 func TestTemporalEnUsoParcial(t *testing.T) {
 	h := env(t)

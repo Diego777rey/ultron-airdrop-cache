@@ -14,6 +14,7 @@ type proc struct {
 type usage struct {
 	open        []string // archivos y carpetas abiertos por cualquier programa
 	dev         []proc   // node, java, etc.
+	names       map[string]bool // nombres en minúscula, sin .exe
 	javaRunning bool
 	unknown     bool // no se pudo leer la lista de procesos
 }
@@ -21,6 +22,10 @@ type usage struct {
 var reDev = regexp.MustCompile(`(?i)^(java|javaw|node|nodejs|bun|deno|electron|esbuild|cargo|rustc|gradle|mvn|ng|python[\d.]*)(\.exe)?$`)
 
 func (u *usage) add(p proc) {
+	if u.names == nil {
+		u.names = map[string]bool{}
+	}
+	u.names[strings.TrimSuffix(strings.ToLower(p.name), ".exe")] = true
 	if !reDev.MatchString(p.name) {
 		return
 	}

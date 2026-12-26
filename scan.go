@@ -55,6 +55,8 @@ type Item struct {
 	java       bool // se bloquea si hay algún Java corriendo
 	needsIdle  bool // solo se preselecciona si el proyecto está quieto
 	gitDir     string
+	admin      bool   // pide contraseña
+	proc       string // programa que tiene que estar cerrado
 	trashInfo  string // papelera de Linux: datos de cada archivo tirado
 	parentName [2]string
 	children   []child
@@ -341,6 +343,10 @@ func (s *Scanner) fixed() {
 		add(catUsuario, c.name, c.path, c.sel, c.note)
 		s.leftovers(filepath.Dir(c.path))
 	}
+	for _, b := range browserCaches(s.home) {
+		add(catSistema, "Caché de "+b.name, b.path, true, "No borra historial, contraseñas ni sesiones").proc = b.note
+		s.leftovers(filepath.Dir(b.path))
+	}
 	if it := add(catJava, "Temporales de Spring Boot y servidores embebidos", s.tmp, true, ""); it.Path != "" {
 		it.contents, it.java, it.olderThan = true, true, 24*time.Hour
 		it.filter = reJavaTmp.MatchString
@@ -455,6 +461,8 @@ func block(it *Item, u *usage) {
 	// La carpeta temporal siempre está en uso: ahí se mira hijo por hijo.
 	if why := u.inUse(it.Path, it.root); why != "" && it.olderThan == 0 {
 		it.Blocked = why
+	} else if it.proc != "" && u.names[it.proc] {
+		it.Blocked = "Cerrá el navegador y volvé a analizar"
 	} else if it.java && u.unknown {
 		it.Blocked = "No se pudo comprobar si el servidor está corriendo"
 	} else if it.java && it.filter != nil && u.javaRunning {

@@ -36,6 +36,8 @@ reconoce cada proyecto por sus archivos.
 - **Servidores Java:** Tomcat, WildFly, Payara/GlassFish, Jetty y temporales de
   Spring Boot. Nunca aplicaciones, datos ni configuración.
 - **Herramientas:** npm, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
+- **Navegadores:** caché de Chrome, Chromium, Edge, Brave y Firefox, si están
+  cerrados. Nunca historial, contraseñas ni sesiones.
 - **Sistema:** papelera, apt, dnf y registros en Linux; temporales, informes de
   fallos, caché de DirectX y papelera en Windows.
 
@@ -51,7 +53,8 @@ reconoce cada proyecto por sus archivos.
 - Unidades de red y programas instalados.
 
 El repositorio de Maven y todo lo dudoso se listan sin marcar. La papelera viene
-marcada: lo que haya ahí se borra definitivamente.
+marcada: todo lo que haya ahí, incluidos documentos y proyectos, se borra
+definitivamente. Con `--limpiar` se saltea lo que pide contraseña, salvo como root.
 
 ## Compilar
 
