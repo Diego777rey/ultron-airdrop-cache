@@ -46,9 +46,14 @@ reconoce cada proyecto por sus archivos.
 
 - **Proyectos:** `.angular/cache`, `node_modules`, `dist`, `target` (Maven, Rust),
   `build` y `.gradle` (Gradle), `.next`, `.nuxt`, `.turbo`, `.parcel-cache`.
+- **Agentes y editores:** caché de Cursor, Antigravity, Windsurf y VS Code, y
+  versiones viejas de Claude Code y Cursor CLI. Nunca conversaciones.
+- **Worktrees de git:** solo si no tienen cambios, archivos propios ignorados
+  (como un `.env`) ni commits sin subir. Vienen marcados los que creó un agente
+  (`.claude/worktrees/…`) y llevan 7 días quietos. La rama siempre se conserva.
 - **Servidores Java:** Tomcat, WildFly, Payara/GlassFish, Jetty y temporales de
   Spring Boot. Nunca aplicaciones, datos ni configuración.
-- **Herramientas:** npm, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
+- **Herramientas:** npm, npx, nvm, SDKMAN, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
 - **Navegadores:** caché de Chrome, Chromium, Edge, Brave y Firefox, si están
   cerrados. Vienen sin marcar. Nunca historial, contraseñas ni sesiones.
 - **Sistema:** papelera, apt, dnf y registros en Linux; temporales, informes de

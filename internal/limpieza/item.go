@@ -10,13 +10,14 @@ import (
 const (
 	CatProyecto = "Cachés de proyectos"
 	CatBuild    = "Dependencias y compilaciones"
+	CatAgentes  = "Agentes y worktrees"
 	CatJava     = "Servidores Java"
 	CatUsuario  = "Cachés de herramientas"
 	CatSistema  = "Sistema operativo"
 )
 
 // Categorias, en el orden en que se muestran.
-var Categorias = []string{CatProyecto, CatBuild, CatJava, CatUsuario, CatSistema}
+var Categorias = []string{CatProyecto, CatBuild, CatAgentes, CatJava, CatUsuario, CatSistema}
 
 // MinSize: lo que pesa menos que esto no se muestra.
 const MinSize = 1 << 20
@@ -51,12 +52,15 @@ type Item struct {
 	Filter    func(string) bool `json:"-"` // con Contents: qué nombres
 	Java      bool              `json:"-"` // se bloquea si no se puede saber qué Java corre
 	NeedsIdle bool              `json:"-"` // solo se preselecciona si el proyecto está quieto
+	MinIdle   int               `json:"-"` // días quieto que hacen falta para preseleccionarlo
+	Visitar   bool              `json:"-"` // Path es un proyecto: buscar también adentro
 	GitDir    string            `json:"-"`
 	Admin     bool              `json:"-"` // pide contraseña
 	Proc      string            `json:"-"` // programa que tiene que estar cerrado
 	TrashInfo string            `json:"-"` // papelera de Linux: datos de cada archivo tirado
 	Check     func() error      `json:"-"` // última comprobación antes de borrar
-	Run       func() error      `json:"-"`
+	Run       func() error      `json:"-"` // reemplaza todo: ni se mide ni se revisa
+	Remove    func() error      `json:"-"` // borra Path con cuidados propios, después de revisar
 
 	children []child
 }

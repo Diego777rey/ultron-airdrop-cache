@@ -37,10 +37,11 @@ func env(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range []string{"GRADLE_USER_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"} {
+	for _, v := range []string{"GRADLE_USER_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME"} {
 		t.Setenv(v, "")
 	}
 	t.Setenv("LOCALAPPDATA", filepath.Join(h, "AppData", "Local"))
+	t.Setenv("APPDATA", filepath.Join(h, "AppData", "Roaming"))
 	return h
 }
 
@@ -48,7 +49,8 @@ func scanAt(h string, days int, now time.Time) map[string]*limpieza.Item {
 	s := &limpieza.Scanner{Entorno: limpieza.Entorno{Home: h, Tmp: filepath.Join(h, "tmp")}, Reglas: Todas(), Roots: []string{h}, IdleDays: days, Now: now}
 	m := map[string]*limpieza.Item{}
 	for _, it := range s.Scan() {
-		if r, err := filepath.Rel(h, it.Path); err == nil {
+		// Los tests borran lo que devuelve esto: nunca nada de afuera de h.
+		if r, err := filepath.Rel(h, it.Path); err == nil && filepath.IsLocal(r) && it.Run == nil {
 			m[filepath.ToSlash(r)] = it
 		}
 	}
@@ -91,6 +93,15 @@ func TestReconoceProyectosYNoLoAjeno(t *testing.T) {
 	}
 	if it := m["programa/node_modules"]; it == nil || it.Selected {
 		t.Fatalf("sin lockfile ni git no se preselecciona: %+v", it)
+	}
+}
+
+func TestLosTestsNoSalenDeSuCarpeta(t *testing.T) {
+	h := env(t)
+	for p, it := range scanAt(h, 0, time.Now()) {
+		if !sistema.Under(it.Path, h) || it.Run != nil {
+			t.Errorf("%s apunta al sistema real", p)
+		}
 	}
 }
 

@@ -32,7 +32,7 @@ func Clean(it *Item) Result {
 		return r
 	}
 	if !sistema.IsRealDir(it.Path) {
-		return fail(fmt.Errorf("la carpeta ya no existe"))
+		return r // ya no está: por ejemplo, se borró junto con su worktree
 	}
 	now := *it
 	u := sistema.Snapshot()
@@ -45,6 +45,14 @@ func Clean(it *Item) Result {
 		if err := it.Check(); err != nil {
 			return fail(err)
 		}
+	}
+	if it.Remove != nil {
+		size, _ := Measure(it.Path) // pudo haberse limpiado una parte recién
+		if err := it.Remove(); err != nil {
+			return fail(err)
+		}
+		r.Freed = size
+		return r
 	}
 	if it.Contents {
 		var first error

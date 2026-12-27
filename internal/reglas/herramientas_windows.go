@@ -20,3 +20,7 @@ func cachesDeHerramientas(home string) []cache {
 		{"Navegadores de Playwright", j(l, "ms-playwright"), false, "Vas a tener que reinstalarlos con npx playwright install"},
 	}
 }
+
+func dirNpx(home string) string {
+	return filepath.Join(sistema.LocalAppData(home), "npm-cache", "_npx")
+}

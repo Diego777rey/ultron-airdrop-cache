@@ -49,8 +49,14 @@ func (s *Scanner) walk(dir, gitRoot string, dev uint64) time.Time {
 	for _, e := range entries {
 		c.Nombres[e.Name()] = true
 	}
+	var last time.Time
 	if c.Nombres[".git"] {
 		c.GitRoot = dir
+		for _, f := range []string{"HEAD", "index", "logs/HEAD"} {
+			if fi, err := os.Stat(filepath.Join(sistema.GitAdminDir(dir), f)); err == nil {
+				last = sistema.Newest(last, fi.ModTime())
+			}
+		}
 	}
 	// Programa de Electron instalado: lo que trae adentro no es un proyecto.
 	if c.GitRoot == "" && filepath.Base(dir) == "resources" &&
@@ -60,13 +66,12 @@ func (s *Scanner) walk(dir, gitRoot string, dev uint64) time.Time {
 	found := Nombres{} // lo que ya reconoció una regla no se recorre
 	for _, r := range s.Reglas.PorCarpeta {
 		for _, it := range r(c) {
-			if rel, err := filepath.Rel(dir, it.Path); err == nil {
+			if rel, err := filepath.Rel(dir, it.Path); err == nil && !it.Visitar {
 				found[strings.Split(rel, string(filepath.Separator))[0]] = true
 			}
 			s.add(it, dir)
 		}
 	}
-	var last time.Time
 	for _, e := range entries {
 		name, p := e.Name(), filepath.Join(dir, e.Name())
 		if !e.IsDir() {
@@ -77,14 +82,6 @@ func (s *Scanner) walk(dir, gitRoot string, dev uint64) time.Time {
 		}
 		if reResto.MatchString(name) {
 			s.addLeftover(p)
-			continue
-		}
-		if name == ".git" {
-			for _, f := range []string{"HEAD", "index", "logs/HEAD"} {
-				if fi, err := os.Stat(filepath.Join(p, f)); err == nil {
-					last = sistema.Newest(last, fi.ModTime())
-				}
-			}
 			continue
 		}
 		if name == "node_modules" || found[name] || skipDir(name) {
@@ -141,6 +138,15 @@ func (s *Scanner) Scan() []*Item {
 			s.walk(r, sistema.GitRootOf(r), sistema.DeviceOf(fi))
 		}
 	}
+	// Los worktrees de los agentes suelen estar en carpetas ocultas.
+	for i := 0; i < len(s.items); i++ {
+		p := s.items[i].Path
+		if _, done := s.activity[p]; s.items[i].Visitar && !done {
+			if fi, err := os.Stat(p); err == nil {
+				s.walk(p, p, sistema.DeviceOf(fi))
+			}
+		}
+	}
 	s.Progress("Midiendo tamaños…")
 	u := sistema.Snapshot()
 	sem := make(chan struct{}, 6)
@@ -163,7 +169,7 @@ func (s *Scanner) Scan() []*Item {
 				if t := s.activity[it.Root]; !t.IsZero() {
 					it.IdleDays = max(0, int(s.Now.Sub(t).Hours()/24))
 				}
-				if it.NeedsIdle && it.IdleDays < s.IdleDays {
+				if it.NeedsIdle && it.IdleDays < s.IdleDays || it.MinIdle > 0 && it.IdleDays < it.MinIdle {
 					it.Selected = false
 				}
 			}
@@ -176,6 +182,9 @@ func (s *Scanner) Scan() []*Item {
 	var out []*Item
 	seen := map[string]bool{}
 	for _, it := range s.items {
+		if s.dentroDeOtro(it) {
+			continue
+		}
 		if it.Size >= MinSize && !seen[it.Cat+it.Path] {
 			seen[it.Cat+it.Path] = true
 			out = append(out, it)
@@ -216,4 +225,15 @@ func sameDevice(a, b string) bool {
 	x, e1 := os.Stat(a)
 	y, e2 := os.Stat(b)
 	return e1 == nil && e2 == nil && sistema.DeviceOf(x) == sistema.DeviceOf(y)
+}
+
+// dentroDeOtro: si ya se va a borrar el worktree entero, no se listan aparte
+// sus dependencias. Se contarían dos veces.
+func (s *Scanner) dentroDeOtro(it *Item) bool {
+	for _, o := range s.items {
+		if o.Visitar && o.Selected && o != it && sistema.Under(it.Path, o.Path) {
+			return true
+		}
+	}
+	return false
 }

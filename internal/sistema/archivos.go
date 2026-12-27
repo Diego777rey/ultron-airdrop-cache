@@ -4,7 +4,6 @@ package sistema
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -34,30 +33,4 @@ func Newest(a, b time.Time) time.Time {
 		return a
 	}
 	return b
-}
-
-func GitRootOf(dir string) string {
-	for {
-		if Exists(filepath.Join(dir, ".git")) {
-			return dir
-		}
-		up := filepath.Dir(dir)
-		if up == dir {
-			return ""
-		}
-		dir = up
-	}
-}
-
-func Git(dir string, args ...string) (string, int) {
-	c := exec.Command("git", append([]string{"-c", "core.fsmonitor=false", "-C", dir}, args...)...)
-	HideWindow(c)
-	out, err := c.Output()
-	if err == nil {
-		return string(out), 0
-	}
-	if ee, ok := err.(*exec.ExitError); ok {
-		return string(out), ee.ExitCode()
-	}
-	return "", -1
 }

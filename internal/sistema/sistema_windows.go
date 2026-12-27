@@ -118,3 +118,11 @@ func LocalAppData(home string) string {
 	}
 	return filepath.Join(home, "AppData", "Local")
 }
+
+// ConfigDir es la carpeta de configuración de los programas.
+func ConfigDir(home string) string {
+	if v := os.Getenv("APPDATA"); v != "" {
+		return v
+	}
+	return filepath.Join(home, "AppData", "Roaming")
+}

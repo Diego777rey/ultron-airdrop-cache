@@ -7,8 +7,8 @@ import "github.com/Diego777rey/ultron-airdrop-cache/internal/limpieza"
 // Todas devuelve las reglas para este sistema operativo.
 func Todas() limpieza.Reglas {
 	return limpieza.Reglas{
-		PorCarpeta: []func(limpieza.Carpeta) []*limpieza.Item{proyectos, servidoresJava},
-		Fijas:      []func(limpieza.Entorno) []*limpieza.Item{herramientas, navegadores, temporalesJava, delSistema},
+		PorCarpeta: []func(limpieza.Carpeta) []*limpieza.Item{proyectos, worktrees, servidoresJava},
+		Fijas:      []func(limpieza.Entorno) []*limpieza.Item{herramientas, agentes, navegadores, temporalesJava, delSistema},
 	}
 }
 

@@ -23,3 +23,5 @@ func cachesDeHerramientas(home string) []cache {
 		{"Paquetes de dnf del usuario", j(c, "libdnf5"), true, seDescarga},
 	}
 }
+
+func dirNpx(home string) string { return filepath.Join(home, ".npm", "_npx") }
