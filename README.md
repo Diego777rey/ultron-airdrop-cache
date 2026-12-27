@@ -1,4 +1,4 @@
-<img src="logo/logo.png" width="96" alt="">
+<img src="internal/logo/logo.png" width="96" alt="">
 
 # Ultron Airdrop Cache
 
@@ -31,7 +31,7 @@ En Linux, si no abre con doble click: `chmod +x ultron-airdrop-cache-linux`.
 
 ## Actualizaciones
 
-**Buscar actualizaciones** muestra las versiones publicadas e instala la última.
+**Buscar actualizaciones** muestra la versión instalada y, si hay una más nueva, la instala.
 Además, al abrir la aplicación por primera vez queda un aviso automático: un
 proceso que arranca con la sesión, consulta GitHub cada 6 horas y muestra una
 notificación; al hacerle click, actualiza. Se apaga en esa misma pantalla.
@@ -69,13 +69,28 @@ El repositorio de Maven y todo lo dudoso se listan sin marcar. La papelera viene
 marcada: todo lo que haya ahí, incluidos documentos y proyectos, se borra
 definitivamente. Con `--limpiar` se saltea lo que pide contraseña, salvo como root.
 
+## Organización del código
+
+| Carpeta | Qué hay |
+|---|---|
+| `cmd/ultron` | Arranque y opciones de la línea de comandos |
+| `internal/limpieza` | Motor: recorre, mide, protege y borra. No sabe qué busca |
+| `internal/reglas` | Catálogo de lo que se limpia, un archivo por tema |
+| `internal/sistema` | Lo propio de cada sistema operativo |
+| `internal/actualizacion` | Versiones de GitHub, instalación y avisos |
+| `internal/interfaz` | Ventana y su servidor local |
+
+Los archivos terminados en `_linux.go` y `_windows.go` se compilan solo para ese
+sistema. **Para agregar una limpieza** alcanza con escribir la regla en
+`internal/reglas` y sumarla en `Todas()`, con su test.
+
 ## Compilar
 
 Con Go 1.27 o superior: `./compilar.sh`. Los ejecutables quedan en `dist/`.
-Tests: `go test .`
+Tests: `go test ./...`
 
-El ícono del `.exe` está en `logo_windows_amd64.syso`. Si cambia el logo:
-`x86_64-w64-mingw32-windres logo/logo.rc -O coff -o logo_windows_amd64.syso`
+El ícono del `.exe` está en `cmd/ultron/logo_windows_amd64.syso`. Si cambia el logo:
+`x86_64-w64-mingw32-windres internal/logo/logo.rc -O coff -o cmd/ultron/logo_windows_amd64.syso`
 
 ## Versiones
 
