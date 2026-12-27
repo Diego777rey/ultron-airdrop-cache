@@ -232,3 +232,5 @@ func attachConsole() {
 }
 
 func showError(m string) { pMessageBox.Call(0, utf16(m), utf16("Ultron Airdrop Cache"), 0x10) }
+
+func askToClose(p *os.Process) { p.Kill() }

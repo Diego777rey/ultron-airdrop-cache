@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Ultron Airdrop Cache</title><link rel="icon" href="data:,">
+<title>Ultron Airdrop Cache</title><link rel="icon" type="image/png" href="{{LOGO}}">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#141817);--card:light-dark(#fff,#1e2422);--fg:light-dark(#17211d,#e6ece9);
 --dim:light-dark(#5b6963,#97a59f);--line:light-dark(#dbe2de,#313a36);--ac:light-dark(#0b6e4f,#4cc79a);--on:light-dark(#fff,#0c1512);--bad:light-dark(#a33a1c,#f09a7c)}
@@ -17,13 +17,20 @@ section{background:var(--card);border:1px solid var(--line);border-radius:10px;m
 label{display:grid;grid-template-columns:20px 1fr auto;gap:12px;padding:10px 16px;border-top:1px solid var(--line);align-items:start}
 section>label:first-child{border:0;font-weight:700}input{width:17px;height:17px;margin:3px 0;accent-color:var(--ac)}
 small{display:block;color:var(--dim);overflow-wrap:anywhere;font-weight:400}.blk{color:var(--bad)}b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.top>img{border-radius:13px;flex:none}#upd{padding:14px 18px;font-size:15px}#upd.new{border:2px solid var(--ac);color:var(--ac);font-weight:700}
+#ins{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+dialog{width:min(560px,92vw);max-height:84vh;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:22px 24px}dialog::backdrop{background:#0008}
+h2{margin:0;font-size:20px}#vers{max-height:36vh;overflow:auto;margin:14px 0}#vers div{border-top:1px solid var(--line);padding:9px 0}#nl{padding:10px 0;grid-template-columns:20px 1fr}#nl[hidden]{display:none}form{text-align:right}
 </style></head><body>
-<header><div class="in"><div class="top"><div><h1>Ultron Airdrop Cache</h1><div id="sum">Analizando…</div></div>
-<button id="go" disabled>Limpiar</button></div>
+<header><div class="in"><div class="top"><img src="{{LOGO}}" width="60" height="60" alt=""><div><h1>Ultron Airdrop Cache</h1><div id="sum">Analizando…</div></div>
+<button id="upd">Buscar actualizaciones</button><button id="go" disabled>Limpiar</button></div>
 <div class="bar"><span id="disk"></span><label style="display:contents">Borrar dependencias y compilaciones de proyectos:
 <select id="days"><option value="0">de cualquier fecha</option><option value="7">7 días sin tocar</option><option value="30" selected>30 días sin tocar</option><option value="90">90 días sin tocar</option></select></label>
 <button id="re">Volver a analizar</button></div></div></header>
 <main><p id="safe">Se borran cachés, archivos que se vuelven a generar y la papelera. Tu código y tus documentos no se tocan.</p><div id="msg" role="status"></div><div id="list"></div></main>
+<dialog id="dlg"><h2>Actualizaciones</h2><p id="dst"></p><button id="ins" hidden></button><div id="vers"></div>
+<label id="nl"><input type="checkbox" id="nt"><span>Avisarme cuando haya una versión nueva<small>Aunque la aplicación esté cerrada. Arranca con tu sesión.</small></span></label>
+<form method="dialog"><button>Cerrar</button></form></dialog>
 <script>
 const $=i=>document.getElementById(i),T=new URLSearchParams(location.search).get('t'),H={'X-Token':T,'Content-Type':'application/json'}
 const ORDER=['Cachés de proyectos','Dependencias y compilaciones','Servidores Java','Cachés de herramientas','Sistema operativo']
@@ -33,8 +40,8 @@ const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.ap
 new EventSource('/api/alive?t='+T)
 function msg(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
 function sum(){const n=(st.items||[]).filter(i=>sel.has(i.id)).reduce((a,i)=>a+i.size,0)
- $('sum').textContent=st.busy=='scan'?'Analizando…':st.busy=='clean'?'Limpiando…':gb(n)+' para liberar'
- $('go').textContent=n?'Limpiar '+gb(n):'Limpiar';$('go').disabled=!!st.busy||!n;$('re').disabled=$('days').disabled=!!st.busy}
+ $('sum').textContent=st.busy=='scan'?'Analizando…':st.busy=='clean'?'Limpiando…':st.busy=='update'?'Actualizando…':gb(n)+' para liberar'
+ $('go').textContent=n?'Limpiar '+gb(n):'Limpiar';$('go').disabled=!!st.busy||!n;$('re').disabled=$('days').disabled=$('upd').disabled=!!st.busy}
 function draw(){const L=$('list');L.replaceChildren()
  for(const c of ORDER){const its=(st.items||[]).filter(i=>i.cat==c);if(!its.length)continue
   const free=its.filter(i=>!i.blocked&&!i.manual),all=el('input',{type:'checkbox',disabled:!free.length||!!st.busy})
@@ -54,6 +61,7 @@ async function poll(was){try{const r=await fetch('/api/state',{headers:H});if(!r
  $('disk').textContent=`Libre en el disco: ${gb(st.free)} de ${gb(st.total)}`;$('days').value=st.days
  if(st.busy){msg(st.progress||'…');$('msg').className='run';sum();return setTimeout(poll,400,st.busy)}
  if(was=='scan'){sel=new Set((st.items||[]).filter(i=>i.selected).map(i=>i.id));msg(st.items?.length?'':'No se encontró nada para limpiar.')}
+ if(was=='update'){if(st.updated)return msg('Actualizado. La aplicación se está reiniciando…');const r=(st.results||[])[0];msg(r?.error||'',1)}
  if(was=='clean'){sel.clear();const R=st.results||[],e=R.filter(r=>r.error)
   msg(`Se liberaron ${gb(R.reduce((a,r)=>a+r.freed,0))}.`+e.map(r=>`\n${r.name}: ${r.error}`).join(''),e.length)}
  draw()}
@@ -61,5 +69,16 @@ async function post(u,b){const r=await fetch(u,{method:'POST',headers:H,body:JSO
  st.busy=u.split('/').pop();draw();poll(st.busy)}
 const scan=()=>{st.items=[];sel.clear();post('/api/scan',{days:+$('days').value})}
 $('re').onclick=scan;$('days').onchange=scan;$('go').onclick=()=>{$('go').disabled=true;post('/api/clean',{ids:[...sel]})}
-scan()
+async function versions(){$('dst').textContent='Buscando…';$('ins').hidden=true;$('vers').replaceChildren()
+ let d;try{d=await(await fetch('/api/releases',{headers:H})).json()}catch{d={error:'No se pudo consultar'}}
+ const top=d.releases?.[0],v=d.dev?'una versión de desarrollo':'la '+d.version
+ $('dst').textContent=d.error?d.error+'. Probá de nuevo más tarde.':d.available?`Hay una versión nueva: ${top.version}. Tenés ${v}.`:`Tenés ${v}, la última versión.`
+ $('ins').hidden=!d.available;if(top)$('ins').textContent='Descargar e instalar la '+top.version
+ for(const r of d.releases||[])$('vers').append(el('div',{},el('b',{textContent:r.version+(r.version==d.version?' (instalada)':'')}),' · '+r.date,...r.notes.map(n=>el('small',{textContent:n}))))
+ $('nl').hidden=!!d.dev;$('nt').checked=!!d.notices
+ const nw=d.available&&!d.dev;$('upd').className=nw?'new':'';$('upd').textContent=nw?'Actualizar a la '+top.version:'Buscar actualizaciones'}
+const update=()=>{$('dlg').close();post('/api/update',{})}
+$('upd').onclick=()=>{$('dlg').showModal();versions()};$('ins').onclick=update
+$('nt').onchange=async e=>{const r=await fetch('/api/notices',{method:'POST',headers:H,body:JSON.stringify({on:e.target.checked})});if(!r.ok){e.target.checked=!e.target.checked;$('dst').textContent=await r.text()}}
+scan();versions()
 </script></body></html>

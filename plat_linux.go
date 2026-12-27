@@ -233,3 +233,5 @@ func openDefault(url string) error { return exec.Command("xdg-open", url).Start(
 
 func attachConsole()     {}
 func showError(m string) { fmt.Fprintln(os.Stderr, m) }
+
+func askToClose(p *os.Process) { p.Signal(syscall.SIGTERM) }

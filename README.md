@@ -1,3 +1,5 @@
+<img src="logo/logo.png" width="96" alt="">
+
 # Ultron Airdrop Cache
 
 Encuentra cachés, dependencias y compilaciones viejas, muestra cuánto ocupa cada
@@ -23,8 +25,19 @@ En Linux, si no abre con doble click: `chmod +x ultron-airdrop-cache-linux`.
 | `--listar` | Muestra lo encontrado sin borrar nada |
 | `--limpiar` | Borra lo recomendado **sin preguntar** (sirve para programarlo) |
 | `--dias N` | Marca `node_modules` y compilaciones solo si el proyecto lleva N días sin tocarse (30) |
+| `--actualizar` | Instala la última versión publicada |
 | `--version` | Muestra la versión |
 | `--carpeta RUTA` | Busca proyectos solo en esa carpeta |
+
+## Actualizaciones
+
+**Buscar actualizaciones** muestra las versiones publicadas e instala la última.
+Además, al abrir la aplicación por primera vez queda un aviso automático: un
+proceso que arranca con la sesión, consulta GitHub cada 6 horas y muestra una
+notificación; al hacerle click, actualiza. Se apaga en esa misma pantalla.
+
+Antes de reemplazar el ejecutable se comprueba su SHA-256 y que arranque. En
+Linux también se agrega la aplicación al menú.
 
 ## Qué reconoce
 
@@ -60,6 +73,9 @@ definitivamente. Con `--limpiar` se saltea lo que pide contraseña, salvo como r
 
 Con Go 1.27 o superior: `./compilar.sh`. Los ejecutables quedan en `dist/`.
 Tests: `go test .`
+
+El ícono del `.exe` está en `logo_windows_amd64.syso`. Si cambia el logo:
+`x86_64-w64-mingw32-windres logo/logo.rc -O coff -o logo_windows_amd64.syso`
 
 ## Versiones
 
