@@ -153,3 +153,13 @@ func TestAgentesNoPierdenConversaciones(t *testing.T) {
 		}
 	}
 }
+
+// Cursor los crea fuera del repositorio, en una carpeta oculta del usuario.
+func TestWorktreeDeCursor(t *testing.T) {
+	h := env(t)
+	repo := repoConRemoto(t, h)
+	run(t, repo, "worktree", "add", "-q", "--detach", filepath.Join(h, ".cursor", "worktrees", "repo", "a1b"))
+	if it := scanAt(h, 0, enUnMes())[".cursor/worktrees/repo/a1b"]; it == nil || !it.Selected {
+		t.Fatalf("debe venir marcado: %+v", it)
+	}
+}

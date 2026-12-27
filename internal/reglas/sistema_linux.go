@@ -55,6 +55,7 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 	for _, p := range apps {
 		out = append(out, limpieza.Fija(limpieza.CatSistema, "Caché de Flatpak · "+filepath.Base(filepath.Dir(p)), p, true, ""))
 	}
+	out = append(out, flatpakSinUsar()...)
 	admin("Registros viejos del sistema (deja 200 MB)", "/var/log/journal", journalSize(salida("journalctl", "--disk-usage"))-200<<20,
 		"journalctl", "--rotate", "--vacuum-size=200M")
 	return out

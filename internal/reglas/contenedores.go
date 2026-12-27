@@ -29,7 +29,8 @@ var reTamanio = regexp.MustCompile(`^([\d.,]+) ?([kKMGT]?)B`)
 
 // tamanio lee cantidades como "1.112GB (100%)" o "1,234 kB".
 func tamanio(s string) int64 {
-	m := reTamanio.FindStringSubmatch(strings.TrimSpace(s))
+	// flatpak separa el número con un espacio duro.
+	m := reTamanio.FindStringSubmatch(strings.TrimSpace(strings.ReplaceAll(s, "\u00a0", " ")))
 	if m == nil {
 		return 0
 	}
