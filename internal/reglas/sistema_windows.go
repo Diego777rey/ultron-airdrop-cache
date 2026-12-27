@@ -30,6 +30,9 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 		out = append(out, &limpieza.Item{Cat: limpieza.CatSistema, Name: "Descargas de Windows Update", Path: update, Size: n, IdleDays: -1,
 			Selected: true, Admin: true, Note: "Te va a pedir permiso de administrador", Run: func() error { return sistema.Elevated(vaciarUpdate) }})
 	}
+	if it := miniaturas(e.Home); it.Size > 0 {
+		out = append(out, it)
+	}
 	bi := binInfo{}
 	bi.cb = uint32(unsafe.Sizeof(bi))
 	if r, _, _ := pQueryBin.Call(0, uintptr(unsafe.Pointer(&bi))); r == 0 && bi.size > 0 {

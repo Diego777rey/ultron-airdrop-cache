@@ -50,7 +50,7 @@ reconoce cada proyecto por sus archivos.
   versiones viejas de Claude Code y Cursor CLI. Nunca conversaciones.
 - **Worktrees de git:** solo si no tienen cambios, archivos propios ignorados
   (como un `.env`) ni commits sin subir. Vienen marcados los que creó un agente
-  (`.claude/worktrees/…`) y llevan 7 días quietos. La rama siempre se conserva.
+  (`.claude/worktrees/…`, `~/.cursor/worktrees/…`) y llevan 7 días quietos. La rama siempre se conserva.
 - **Servidores Java:** Tomcat, WildFly, Payara/GlassFish, Jetty y temporales de
   Spring Boot. Nunca aplicaciones, datos ni configuración.
 - **Herramientas:** npm, npx, nvm, SDKMAN, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
@@ -58,9 +58,10 @@ reconoce cada proyecto por sus archivos.
   cerrados. Vienen sin marcar. Nunca historial, contraseñas ni sesiones.
 - **Contenedores:** imágenes de Docker y Podman sin usar, sin marcar. Nunca volúmenes.
 - **Debian y Fedora:** papelera, paquetes descargados de `apt` y `dnf`, paquetes
-  huérfanos de `apt` (sin marcar), informes de fallos, registros y caché de Flatpak.
+  huérfanos de `apt` (sin marcar), informes de fallos, registros, y caché y
+  componentes sin usar de Flatpak.
 - **Windows:** papelera, temporales, descargas de Windows Update, informes de
-  fallos y caché de DirectX.
+  fallos, caché de DirectX y miniaturas (sin marcar: reinicia el Explorador).
 
 ## Qué no toca
 
