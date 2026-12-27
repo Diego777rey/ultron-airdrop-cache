@@ -3,9 +3,11 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -43,17 +45,32 @@ type app struct {
 	days     int
 	items    []*Item
 	results  []Result
+	quit     bool
 	clients  int
 	lastSeen time.Time
 }
 
 func (a *app) scan() []*Item {
-	s := &Scanner{home: a.home, tmp: os.TempDir(), roots: a.roots, idleDays: a.days, progress: func(p string) {
-		a.mu.Lock()
-		a.progress = p
-		a.mu.Unlock()
-	}}
+	s := &Scanner{home: a.home, tmp: os.TempDir(), roots: a.roots, idleDays: a.days, progress: a.report}
 	return s.Scan()
+}
+
+func (a *app) report(p string) {
+	a.mu.Lock()
+	a.progress = p
+	a.mu.Unlock()
+}
+
+// update instala la última versión publicada, si es más nueva.
+func update(report func(string)) error {
+	r, err := checkUpdate()
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return fmt.Errorf("ya tenés la última versión")
+	}
+	return install(*r, report)
 }
 
 // begin toma el turno: nunca corren dos análisis o limpiezas a la vez.
@@ -85,16 +102,54 @@ func (a *app) auth(h http.HandlerFunc) http.HandlerFunc {
 
 func (a *app) routes() http.Handler {
 	m := http.NewServeMux()
+	html := bytes.ReplaceAll(page, []byte("{{LOGO}}"), []byte("data:image/png;base64,"+base64.StdEncoding.EncodeToString(logo)))
 	m.HandleFunc("GET /{$}", a.auth(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(page)
+		w.Write(html)
 	}))
 	m.HandleFunc("GET /api/state", a.auth(func(w http.ResponseWriter, r *http.Request) {
 		free, total := diskFree(a.home)
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		json.NewEncoder(w).Encode(map[string]any{"busy": a.busy, "progress": a.progress, "days": a.days,
-			"items": a.items, "results": a.results, "free": free, "total": total})
+			"items": a.items, "results": a.results, "updated": a.quit, "free": free, "total": total})
+	}))
+	m.HandleFunc("GET /api/releases", a.auth(func(w http.ResponseWriter, r *http.Request) {
+		rs, err := fetchReleases()
+		q := map[string]any{"version": version, "dev": !isRelease(version), "releases": rs,
+			"available": len(rs) > 0 && newer(rs[0].Version, version), "notices": isRelease(version) && !loadConfig().SinAvisos}
+		if err != nil {
+			q["error"] = err.Error()
+		}
+		json.NewEncoder(w).Encode(q)
+	}))
+	m.HandleFunc("POST /api/notices", a.auth(func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ On bool }
+		if json.NewDecoder(r.Body).Decode(&q) != nil || !isRelease(version) {
+			http.Error(w, "pedido inválido", http.StatusBadRequest)
+			return
+		}
+		if err := setNotices(q.On); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	}))
+	m.HandleFunc("POST /api/update", a.auth(func(w http.ResponseWriter, r *http.Request) {
+		if !a.begin("update") {
+			http.Error(w, "Esperá a que termine lo que está haciendo", http.StatusConflict)
+			return
+		}
+		go func() {
+			err := update(a.report)
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			a.busy = ""
+			if err != nil {
+				a.results = []Result{{Name: "Actualización", Error: err.Error()}}
+				return
+			}
+			a.results, a.quit = nil, true
+		}()
+		w.WriteHeader(http.StatusAccepted)
 	}))
 	// Mientras esta conexión siga abierta, la ventana está abierta.
 	m.HandleFunc("GET /api/alive", a.auth(func(w http.ResponseWriter, r *http.Request) {
@@ -194,17 +249,34 @@ func (a *app) serve(open bool) error {
 	go http.Serve(l, a.routes())
 	fmt.Println(url)
 	if open {
-		cleanup, err := openWindow(url)
+		if isRelease(version) {
+			if exe, err := selfPath(); err == nil {
+				addMenu(exe)
+			}
+			if !loadConfig().SinAvisos {
+				startNotices()
+			}
+		}
+		shut, err := openWindow(url)
 		if err != nil {
 			return fmt.Errorf("no se pudo abrir la ventana: %w", err)
 		}
-		defer cleanup()
+		defer shut()
 	}
 	for { // termina solo al cerrar la ventana, nunca a mitad de una limpieza
 		time.Sleep(time.Second)
 		a.mu.Lock()
-		done := a.clients == 0 && a.busy != "clean" && time.Since(a.lastSeen) > 10*time.Second
+		restart := a.quit
+		done := a.clients == 0 && a.busy != "clean" && a.busy != "update" && time.Since(a.lastSeen) > 10*time.Second
 		a.mu.Unlock()
+		if restart {
+			time.Sleep(time.Second) // que la página llegue a mostrar el resultado
+			exe, err := selfPath()
+			if err != nil {
+				return err
+			}
+			return launch(exe, os.Args[1:]...)
+		}
 		if done {
 			return nil
 		}
@@ -219,9 +291,24 @@ func main() {
 	folder := flag.String("carpeta", "", "busca proyectos solo en esta carpeta")
 	noOpen := flag.Bool("sin-ventana", false, "imprime la dirección en vez de abrir la ventana")
 	showVersion := flag.Bool("version", false, "muestra la versión")
+	upd := flag.Bool("actualizar", false, "instala la última versión publicada")
+	bg := flag.Bool("segundo-plano", false, "espera versiones nuevas y avisa")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
+		return
+	}
+	removeOldExe()
+	if *bg {
+		background()
+		return
+	}
+	if *upd {
+		if err := update(func(string) {}); err != nil {
+			fmt.Println("No se actualizó:", err)
+			os.Exit(1)
+		}
+		fmt.Println("Actualizado.")
 		return
 	}
 	home, err := os.UserHomeDir()

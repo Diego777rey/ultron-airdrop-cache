@@ -12,8 +12,8 @@ const marcaPerfil = "ultron-ventana-"
 
 // openWindow abre la interfaz con un perfil de navegador propio y descartable.
 // Así las opciones se respetan aunque el navegador ya esté abierto, y la
-// ventana no cuenta como "navegador en uso". Devuelve cómo borrar el perfil.
-func openWindow(url string) (cleanup func(), err error) {
+// ventana no cuenta como "navegador en uso". shut la cierra y borra el perfil.
+func openWindow(url string) (shut func(), err error) {
 	nothing := func() {}
 	base, err := os.UserCacheDir()
 	if err != nil {
@@ -54,6 +54,7 @@ func openWindow(url string) (cleanup func(), err error) {
 		case <-time.After(3 * time.Second):
 		}
 		return func() {
+			askToClose(c.Process) // si ya se cerró no pasa nada
 			select {
 			case <-done:
 			case <-time.After(5 * time.Second):
