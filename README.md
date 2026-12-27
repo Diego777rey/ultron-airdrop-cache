@@ -56,8 +56,11 @@ reconoce cada proyecto por sus archivos.
 - **Herramientas:** npm, npx, nvm, SDKMAN, Yarn, pip, Gradle, Maven, Electron, Playwright, Go.
 - **Navegadores:** caché de Chrome, Chromium, Edge, Brave y Firefox, si están
   cerrados. Vienen sin marcar. Nunca historial, contraseñas ni sesiones.
-- **Sistema:** papelera, apt, dnf y registros en Linux; temporales, informes de
-  fallos, caché de DirectX y papelera en Windows.
+- **Contenedores:** imágenes de Docker y Podman sin usar, sin marcar. Nunca volúmenes.
+- **Debian y Fedora:** papelera, paquetes descargados de `apt` y `dnf`, paquetes
+  huérfanos de `apt` (sin marcar), informes de fallos, registros y caché de Flatpak.
+- **Windows:** papelera, temporales, descargas de Windows Update, informes de
+  fallos y caché de DirectX.
 
 ## Qué no toca
 

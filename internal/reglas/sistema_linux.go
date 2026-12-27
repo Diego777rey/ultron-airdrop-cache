@@ -33,6 +33,12 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 			n += x
 		}
 		admin("Paquetes descargados de apt", "/var/cache/apt/archives", n, "apt-get", "clean")
+		before := len(out)
+		admin("Paquetes que ya no hacen falta (apt autoremove)", "apt", huerfanosDeApt(salida("apt-get", "--assume-no", "-o", "Debug::NoLocking=1", "autoremove")),
+			"apt-get", "-y", "autoremove")
+		for _, it := range out[before:] {
+			it.Selected, it.Manual, it.Note = false, true, "Desinstala lo que quedó de otros programas. "+it.Note
+		}
 	}
 	if _, err := exec.LookPath("dnf"); err == nil {
 		for _, p := range []string{"/var/cache/libdnf5", "/var/cache/dnf"} {
@@ -42,12 +48,25 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 			}
 		}
 	}
-	c := exec.Command("journalctl", "--disk-usage")
-	c.Env = append(os.Environ(), "LC_ALL=C")
-	b, _ := c.Output()
-	admin("Registros viejos del sistema (deja 200 MB)", "/var/log/journal", journalSize(string(b))-200<<20,
+	const fallos = "/var/lib/systemd/coredump"
+	n, _ := limpieza.Measure(fallos)
+	admin("Informes de fallos de programas", fallos, n, "find", fallos, "-mindepth", "1", "-maxdepth", "1", "-type", "f", "-name", "core.*", "-delete")
+	apps, _ := filepath.Glob(filepath.Join(e.Home, ".var", "app", "*", "cache"))
+	for _, p := range apps {
+		out = append(out, limpieza.Fija(limpieza.CatSistema, "Caché de Flatpak · "+filepath.Base(filepath.Dir(p)), p, true, ""))
+	}
+	admin("Registros viejos del sistema (deja 200 MB)", "/var/log/journal", journalSize(salida("journalctl", "--disk-usage"))-200<<20,
 		"journalctl", "--rotate", "--vacuum-size=200M")
 	return out
+}
+
+var reHuerfanos = regexp.MustCompile(`After this operation, ([\d.,]+ ?[kMGT]?B) disk space will be freed`)
+
+func huerfanosDeApt(s string) int64 {
+	if m := reHuerfanos.FindStringSubmatch(s); m != nil {
+		return tamanio(m[1])
+	}
+	return 0
 }
 
 var reJournal = regexp.MustCompile(`take up ([\d.]+)([KMGT])`)

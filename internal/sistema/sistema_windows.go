@@ -1,11 +1,14 @@
 package sistema
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -125,4 +128,20 @@ func ConfigDir(home string) string {
 		return v
 	}
 	return filepath.Join(home, "AppData", "Roaming")
+}
+
+// Elevated ejecuta un script de PowerShell pidiendo permiso de administrador.
+func Elevated(script string) error {
+	raw := []byte{}
+	for _, u := range utf16.Encode([]rune(script)) {
+		raw = append(raw, byte(u), byte(u>>8))
+	}
+	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command",
+		"$ErrorActionPreference='Stop'; $p = Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','"+
+			base64.StdEncoding.EncodeToString(raw)+"'; exit $p.ExitCode")
+	HideWindow(c)
+	if err := c.Run(); err != nil {
+		return errors.New("no se dio el permiso o Windows no pudo terminar")
+	}
+	return nil
 }

@@ -2,6 +2,7 @@ package reglas
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"syscall"
 	"time"
@@ -23,6 +24,12 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 	dir("Archivos temporales de Windows", e.Tmp, 7*24*time.Hour, "Solo los que tienen más de 7 días")
 	dir("Informes de fallos", filepath.Join(l, "CrashDumps"), 0, "")
 	dir("Caché de gráficos (DirectX)", filepath.Join(l, "D3DSCache"), 7*24*time.Hour, "")
+	// Lo de Windows Update se detiene, se vacía y se vuelve a iniciar.
+	update := filepath.Join(os.Getenv("SystemRoot"), "SoftwareDistribution", "Download")
+	if n, _ := limpieza.Measure(update); n > 0 {
+		out = append(out, &limpieza.Item{Cat: limpieza.CatSistema, Name: "Descargas de Windows Update", Path: update, Size: n, IdleDays: -1,
+			Selected: true, Admin: true, Note: "Te va a pedir permiso de administrador", Run: func() error { return sistema.Elevated(vaciarUpdate) }})
+	}
 	bi := binInfo{}
 	bi.cb = uint32(unsafe.Sizeof(bi))
 	if r, _, _ := pQueryBin.Call(0, uintptr(unsafe.Pointer(&bi))); r == 0 && bi.size > 0 {
@@ -37,6 +44,16 @@ func delSistema(e limpieza.Entorno) []*limpieza.Item {
 	}
 	return out
 }
+
+const vaciarUpdate = `$ErrorActionPreference = 'Stop'
+$dir = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
+$activos = Get-Service wuauserv,bits | Where-Object Status -eq 'Running'
+try {
+  Stop-Service wuauserv,bits -Force
+  Get-ChildItem -LiteralPath $dir -Force | Remove-Item -Recurse -Force
+} finally {
+  $activos | Start-Service
+}`
 
 var (
 	shell32   = syscall.NewLazyDLL("shell32.dll")
